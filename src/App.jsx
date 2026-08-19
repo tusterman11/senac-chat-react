@@ -1,65 +1,15 @@
-import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import {
-    getSavedPhone,
-    listContacts,
-    logout,
-    register,
-    restoreSession,
-} from "./services/chat";
+import LoadingScreen from "./components/LoadingScreen";
+import { useSession } from "./hooks/useSession";
 import Login from "./pages/Login";
 import Contacts from "./pages/Contacts";
 import Chat from "./pages/Chat";
 import "./App.css";
 
 export function App() {
-    const [profile, setProfile] = useState(null);
-    const [contacts, setContacts] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const session = useSession();
 
-    async function loadContacts(currentProfile = profile) {
-        const profiles = await listContacts();
-        setContacts(
-            profiles.filter(
-                (contact) => contact?.phone !== currentProfile?.phone,
-            ),
-        );
-    }
-
-    useEffect(() => {
-        async function start() {
-            if (getSavedPhone()) {
-                const restoredProfile = await restoreSession();
-                setProfile(restoredProfile);
-                if (restoredProfile) {
-                    const profiles = await listContacts();
-                    setContacts(
-                        profiles.filter(
-                            (contact) =>
-                                contact?.phone !== restoredProfile.phone,
-                        ),
-                    );
-                }
-            }
-            setLoading(false);
-        }
-
-        start();
-    }, []);
-
-    async function handleRegister(phone, displayName) {
-        const registeredProfile = await register(phone, displayName);
-        setProfile(registeredProfile);
-        await loadContacts(registeredProfile);
-    }
-
-    function handleLogout() {
-        logout();
-        setProfile(null);
-        setContacts([]);
-    }
-
-    if (loading) return <main className="loading">Carregando...</main>;
+    if (session.loading) return <LoadingScreen />;
 
     return (
         <BrowserRouter>
@@ -67,21 +17,21 @@ export function App() {
                 <Route
                     path="/"
                     element={
-                        profile ? (
+                        session.profile ? (
                             <Navigate to="/contacts" replace />
                         ) : (
-                            <Login onRegister={handleRegister} />
+                            <Login onRegister={session.registerProfile} />
                         )
                     }
                 />
                 <Route
                     path="/contacts"
                     element={
-                        profile ? (
+                        session.profile ? (
                             <Contacts
-                                profile={profile}
-                                contacts={contacts}
-                                onLogout={handleLogout}
+                                profile={session.profile}
+                                contacts={session.contacts}
+                                onLogout={session.logoutProfile}
                             />
                         ) : (
                             <Navigate to="/" replace />
@@ -91,8 +41,11 @@ export function App() {
                 <Route
                     path="/chat/:phone"
                     element={
-                        profile ? (
-                            <Chat profile={profile} contacts={contacts} />
+                        session.profile ? (
+                            <Chat
+                                profile={session.profile}
+                                contacts={session.contacts}
+                            />
                         ) : (
                             <Navigate to="/" replace />
                         )
