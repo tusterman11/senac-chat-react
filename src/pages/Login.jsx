@@ -22,7 +22,6 @@ export default function Login({ onRegister }) {
         <main className="auth-page">
             <section className="auth-panel">
                 <p className="eyebrow">SENAC CHAT</p>
-                <h1>Converse com sua turma.</h1>
                 <p className="muted">Insira seu telefone e nome.</p>
                 <form onSubmit={handleSubmit}>
                     <label htmlFor="phone">Telefone</label>
