@@ -1,5 +1,4 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import LoadingScreen from "./components/LoadingScreen";
 import { useSession } from "./hooks/useSession";
 import Login from "./pages/Login";
 import Contacts from "./pages/Contacts";
@@ -9,7 +8,7 @@ import "./App.css";
 export function App() {
     const session = useSession();
 
-    if (session.loading) return <LoadingScreen />;
+    if (session.loading) return <main className="loading">Carregando...</main>;
 
     return (
         <BrowserRouter>

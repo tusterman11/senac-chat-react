@@ -5,26 +5,51 @@ export function useChatMessages(contactPhone) {
     const [messages, setMessages] = useState([]);
     const [text, setText] = useState("");
     const [error, setError] = useState("");
+    const [loadedPhone, setLoadedPhone] = useState("");
     const endRef = useRef(null);
 
     useEffect(() => {
         if (!contactPhone) return undefined;
         let active = true;
 
-        getHistory(contactPhone)
-            .then((history) => {
-                if (active) setMessages(history);
-            })
-            .catch(() => setError("Nao foi possivel carregar as mensagens."));
+        function addMessages(newMessages) {
+            setMessages((current) => {
+                const allMessages = [...current, ...newMessages];
+                return allMessages.filter(
+                    (message, index, messages) =>
+                        messages.findIndex((item) => item.id === message.id) ===
+                        index,
+                );
+            });
+        }
+
+        async function loadHistory() {
+            try {
+                const history = await getHistory(contactPhone);
+                if (active) {
+                    addMessages(history);
+                    setLoadedPhone(contactPhone);
+                    setError("");
+                }
+            } catch {
+                if (active) {
+                    setError("Nao foi possivel carregar as mensagens.");
+                }
+            }
+        }
+
+        loadHistory();
+        const refresh = setInterval(loadHistory, 2000);
 
         const unsubscribe = onMessage((message) => {
-            if (message.from_phone === contactPhone) {
-                setMessages((current) => [...current, message]);
+            if (message.from_phone === contactPhone && active) {
+                addMessages([message]);
             }
         });
 
         return () => {
             active = false;
+            clearInterval(refresh);
             unsubscribe?.();
         };
     }, [contactPhone]);
@@ -51,5 +76,12 @@ export function useChatMessages(contactPhone) {
         }
     }
 
-    return { messages, text, setText, error, endRef, handleSubmit };
+    return {
+        messages: loadedPhone === contactPhone ? messages : [],
+        text,
+        setText,
+        error,
+        endRef,
+        handleSubmit,
+    };
 }

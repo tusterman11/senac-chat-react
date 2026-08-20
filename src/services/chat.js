@@ -7,6 +7,8 @@ const chat = createSenacChat({
 
 export const getSavedPhone = () => localStorage.getItem("senac-phone");
 
+//wrapper functions
+
 export async function register(phone, displayName) {
     const profile = await chat.register({
         phone,
@@ -21,7 +23,7 @@ export async function restoreSession() {
     const phone = getSavedPhone();
     return phone ? chat.identify(phone) : null;
 }
-//wrapper functions
+
 export const listContacts = () => chat.listContacts();
 export const sendMessage = (to, text) => chat.sendMessage({ to, text });
 export const getHistory = (phone) => chat.getHistory({ with: phone });
